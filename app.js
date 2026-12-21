@@ -132,19 +132,59 @@ function buildWorkbook(defect, log) {
 </Workbook>`;
 }
 
+// function downloadExcel(defect, log) {
+//   const xml = buildWorkbook(defect, log);
+//   const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
+//   const url = URL.createObjectURL(blob);
+//   const link = document.createElement("a");
+//   link.href = url;
+//   link.download = `${defect.defectId || "defect"}.xls`;
+//   document.body.appendChild(link);
+//   link.click();
+//   link.remove();
+//   URL.revokeObjectURL(url);
+// }
 function downloadExcel(defect, log) {
-  const xml = buildWorkbook(defect, log);
-  const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${defect.defectId || "defect"}.xls`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
+// Create workbook
+  const workbook = XLSX.utils.book_new();
+// Sheet 1: Defect Details
+  const defectData = [
+    ["Field", "Value"],
+    ...FIELDS.map(([id, label]) => [
+      label,
+      defect[id] || ""
+    ])
+  ];
+  const defectSheet =
+    XLSX.utils.aoa_to_sheet(defectData);
 
+  XLSX.utils.book_append_sheet(
+    workbook,
+    defectSheet,
+    "Defect"
+  );
+// Sheet 2: Defect Log
+  const logData = [
+    FIELDS.map(([id, label]) => label),
+    ...log.map(item =>
+      FIELDS.map(([id]) => item[id] || "")
+    )
+  ];
+
+  const logSheet =
+    XLSX.utils.aoa_to_sheet(logData);
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    logSheet,
+    "Defect Log"
+  );
+// Generate genuine Excel workbook
+  XLSX.writeFile(
+    workbook,
+    `${defect.defectId || "defect"}.xlsx`
+  );
+}
 function resetFormKeepIdentity() {
   const createdBy = form.elements.createdBy.value;
   form.reset();
